@@ -110,12 +110,13 @@ def _producto(producto_id: str) -> Producto:
 
 
 def crear_usuario(datos: schemas.UsuarioCreate) -> schemas.UsuarioRead:
+    from .security import get_password_hash
+    hashed_password = get_password_hash(datos.password)
     with _lock:
         usuario = tienda.registrar_usuario(
             datos.tipo, datos.nombre, str(datos.email), datos.direccion or "",
         )
-        from .security import get_password_hash
-        usuario.hashed_password = get_password_hash(datos.password)
+        usuario.hashed_password = hashed_password
         return usuario_read(usuario)
 
 

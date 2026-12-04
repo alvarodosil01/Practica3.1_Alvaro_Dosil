@@ -58,7 +58,7 @@ docker compose down
 
 ## Ejecutar el cliente de prueba
 
-El cliente HTTP registra un usuario, comprueba el rechazo de duplicados, obtiene un JWT, verifica que `PUT /items/{item_id}` devuelve 401 sin token y prueba `PUT` y `DELETE` con token. También comprueba productos, pedidos y stock.
+El cliente HTTP registra un usuario, comprueba el rechazo de duplicados, obtiene un JWT, verifica que `PUT /items/{item_id}` devuelve 401 sin token y 403 con un token de cliente, y prueba `PUT` y `DELETE` con un token de administrador. También comprueba productos, pedidos y stock.
 
 ```powershell
 py -m pip install -r cliente/requirements.txt

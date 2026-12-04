@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from . import crud, models, schemas
 from .database import SessionLocal, engine
 from .security import (ACCESS_TOKEN_EXPIRE_MINUTES, create_access_token,
-                       get_current_user, verify_password)
+                       get_current_admin, verify_password)
 
 # Crear la base de datos
 models.Base.metadata.create_all(bind=engine)
@@ -38,14 +38,14 @@ def read_item(item_id: int, db: Session = Depends(get_db)):
     return db_item
 
 @app.put("/items/{item_id}", response_model=schemas.Item)
-def update_item(item_id: int, item: schemas.ItemUpdate, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+def update_item(item_id: int, item: schemas.ItemUpdate, db: Session = Depends(get_db), current_user = Depends(get_current_admin)):
     db_item = crud.update_item(db, item_id=item_id, item=item)
     if db_item is None:
         raise HTTPException(status_code=404, detail="Item not found")
     return db_item
 
 @app.delete("/items/{item_id}")
-def delete_item(item_id: int, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+def delete_item(item_id: int, db: Session = Depends(get_db), current_user = Depends(get_current_admin)):
     result = crud.delete_item(db, item_id=item_id)
     if not result:
         raise HTTPException(status_code=404, detail="Item not found in database")

@@ -72,15 +72,29 @@ class ClienteAPI:
             "nombre": "Duplicado", "email": email, "tipo": "cliente",
             "direccion": "Calle Mayor, 1", "password": password,
         })
+        self.peticion("POST", "/usuarios", 422, {
+            "nombre": "Contraseña larga", "email": f"larga.{uuid4().hex[:8]}@example.com",
+            "tipo": "cliente", "direccion": "Calle Mayor, 1", "password": "á" * 37,
+        })
         token = self.peticion("POST", "/token", 200,
                               formulario={"username": email, "password": password})["access_token"]
+        admin_email = f"admin.python.{uuid4().hex[:8]}@example.com"
+        self.peticion("POST", "/usuarios", 201, {
+            "nombre": "Administrador Python", "email": admin_email,
+            "tipo": "administrador", "password": password,
+        })
+        admin_token = self.peticion("POST", "/token", 200,
+                                    formulario={"username": admin_email, "password": password})["access_token"]
         item = self.peticion("POST", "/items/", 200,
                              {"name": "Prueba JWT", "description": "Temporal"})
         self.peticion("PUT", f"/items/{item['id']}", 401,
                       {"name": "Actualizado", "description": "Con token"})
+        self.peticion("PUT", f"/items/{item['id']}", 403,
+                      {"name": "No autorizado", "description": "Cliente"}, token=token)
         self.peticion("PUT", f"/items/{item['id']}", 200,
-                      {"name": "Actualizado", "description": "Con token"}, token=token)
-        self.peticion("DELETE", f"/items/{item['id']}", 200, token=token)
+                      {"name": "Actualizado", "description": "Administrador"}, token=admin_token)
+        self.peticion("DELETE", f"/items/{item['id']}", 403, token=token)
+        self.peticion("DELETE", f"/items/{item['id']}", 200, token=admin_token)
         usuarios = self.peticion("GET", "/usuarios", 200)
         if not any(u["id"] == usuario["id"] for u in usuarios):
             raise RuntimeError("El usuario creado no aparece en el listado.")

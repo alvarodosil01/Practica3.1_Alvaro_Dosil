@@ -21,7 +21,7 @@ class Item(ItemBase):
 from datetime import datetime
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator, model_validator
 
 Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 TipoProducto = Literal["generico", "electronico", "ropa"]
@@ -37,6 +37,13 @@ class UsuarioCreate(Esquema):
     password: str = Field(min_length=8)
     tipo: Literal["cliente", "administrador"]
     direccion: Texto | None = None
+
+    @field_validator("password")
+    @classmethod
+    def validar_password_bcrypt(cls, password: str) -> str:
+        if len(password.encode("utf-8")) > 72:
+            raise ValueError("La contraseña no puede superar 72 bytes en UTF-8.")
+        return password
 
     @model_validator(mode="after")
     def validar_direccion(self) -> Self:
