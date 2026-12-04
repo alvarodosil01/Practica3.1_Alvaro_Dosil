@@ -47,7 +47,10 @@ class ClienteAPI:
         try:
             contenido = respuesta.json()
         except ValueError as exc:
-            raise RuntimeError(f"{metodo} {ruta}: respuesta sin JSON válido (HTTP {respuesta.status_code}).") from exc
+            if respuesta.status_code == 204 and not respuesta.content:
+                contenido = None
+            else:
+                raise RuntimeError(f"{metodo} {ruta}: respuesta sin JSON válido (HTTP {respuesta.status_code}).") from exc
         self.peticiones.append({
             "metodo": metodo, "ruta": ruta, "estado": respuesta.status_code,
             "esperado": esperado,
@@ -85,37 +88,33 @@ class ClienteAPI:
         })
         admin_token = self.peticion("POST", "/token", 200,
                                     formulario={"username": admin_email, "password": password})["access_token"]
-        item = self.peticion("POST", "/items/", 200,
-                             {"name": "Prueba JWT", "description": "Temporal"})
-        self.peticion("PUT", f"/items/{item['id']}", 401,
-                      {"name": "Actualizado", "description": "Con token"})
-        self.peticion("PUT", f"/items/{item['id']}", 403,
-                      {"name": "No autorizado", "description": "Cliente"}, token=token)
-        self.peticion("PUT", f"/items/{item['id']}", 200,
-                      {"name": "Actualizado", "description": "Administrador"}, token=admin_token)
-        self.peticion("DELETE", f"/items/{item['id']}", 403, token=token)
-        self.peticion("DELETE", f"/items/{item['id']}", 200, token=admin_token)
         usuarios = self.peticion("GET", "/usuarios", 200)
         if not any(u["id"] == usuario["id"] for u in usuarios):
             raise RuntimeError("El usuario creado no aparece en el listado.")
 
-        electronico = self.peticion("POST", "/productos", 201, {
+        datos_electronico = {
             "tipo": "electronico", "nombre": "Auriculares ",
             "precio": 50, "stock": 10, "meses_garantia": 24,
-        })
+        }
+        self.peticion("POST", "/productos", 401, datos_electronico)
+        self.peticion("POST", "/productos", 403, datos_electronico, token=token)
+        electronico = self.peticion("POST", "/productos", 201, datos_electronico, token=admin_token)
         ropa = self.peticion("POST", "/productos", 201, {
             "tipo": "ropa", "nombre": "Camiseta", "precio": 20,
             "stock": 8, "talla": "M", "color": "Azul",
-        })
+        }, token=admin_token)
         productos = self.peticion("GET", "/productos", 200)
         if not {electronico["id"], ropa["id"]} <= {p["id"] for p in productos}:
             raise RuntimeError("Los productos creados no aparecen en el listado.")
 
-        pedido = self.peticion("POST", "/pedidos", 201, {
+        datos_pedido = {
             "cliente_id": usuario["id"],
             "items": [{"producto_id": electronico["id"], "cantidad": 2},
                       {"producto_id": ropa["id"], "cantidad": 1}],
-        })
+        }
+        self.peticion("POST", "/pedidos", 401, datos_pedido)
+        self.peticion("POST", "/pedidos", 403, datos_pedido, token=admin_token)
+        pedido = self.peticion("POST", "/pedidos", 201, datos_pedido, token=token)
         historial = self.peticion("GET", f"/usuarios/{usuario['id']}/pedidos", 200)
         if pedido["total"] != 120 or not any(p["id"] == pedido["id"] for p in historial):
             raise RuntimeError("El total o el historial del pedido no es el esperado.")
@@ -127,9 +126,11 @@ class ClienteAPI:
         self.peticion("POST", "/pedidos", 400, {
             "cliente_id": usuario["id"],
             "items": [{"producto_id": electronico["id"], "cantidad": 100}],
-        })
+        }, token=token)
         self.peticion("GET", "/productos/no-existe", 404)
-        self.peticion("POST", "/pedidos", 422, {"cliente_id": usuario["id"], "items": []})
+        self.peticion("POST", "/pedidos", 422, {"cliente_id": usuario["id"], "items": []}, token=token)
+        self.peticion("DELETE", f"/productos/{ropa['id']}", 403, token=token)
+        self.peticion("DELETE", f"/productos/{ropa['id']}", 204, token=admin_token)
         return {"usuario_id": usuario["id"], "pedido_id": pedido["id"], "total": pedido["total"]}
 
 

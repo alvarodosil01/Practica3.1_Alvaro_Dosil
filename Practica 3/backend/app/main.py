@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from . import crud, models, schemas
 from .database import SessionLocal, engine
 from .security import (ACCESS_TOKEN_EXPIRE_MINUTES, create_access_token,
-                       get_current_admin, verify_password)
+                       get_current_admin, get_current_user, verify_password)
 
 # Crear la base de datos
 models.Base.metadata.create_all(bind=engine)
@@ -38,14 +38,14 @@ def read_item(item_id: int, db: Session = Depends(get_db)):
     return db_item
 
 @app.put("/items/{item_id}", response_model=schemas.Item)
-def update_item(item_id: int, item: schemas.ItemUpdate, db: Session = Depends(get_db), current_user = Depends(get_current_admin)):
+def update_item(item_id: int, item: schemas.ItemUpdate, db: Session = Depends(get_db)):
     db_item = crud.update_item(db, item_id=item_id, item=item)
     if db_item is None:
         raise HTTPException(status_code=404, detail="Item not found")
     return db_item
 
 @app.delete("/items/{item_id}")
-def delete_item(item_id: int, db: Session = Depends(get_db), current_user = Depends(get_current_admin)):
+def delete_item(item_id: int, db: Session = Depends(get_db)):
     result = crud.delete_item(db, item_id=item_id)
     if not result:
         raise HTTPException(status_code=404, detail="Item not found in database")
@@ -101,7 +101,7 @@ def obtener_usuario(usuario_id: str):
     return crud.obtener_usuario(usuario_id)
 
 
-@app.post("/productos", response_model=schemas.ProductoRead, status_code=201, tags=["Productos"])
+@app.post("/productos", response_model=schemas.ProductoRead, status_code=201, tags=["Productos"], dependencies=[Depends(get_current_admin)])
 def crear_producto(datos: schemas.ProductoCreate):
     return crud.crear_producto(datos)
 
@@ -116,14 +116,16 @@ def obtener_producto(producto_id: str):
     return crud.obtener_producto(producto_id)
 
 
-@app.delete("/productos/{producto_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Productos"], responses={404: {"description": "Producto inexistente"}})
+@app.delete("/productos/{producto_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Productos"], dependencies=[Depends(get_current_admin)], responses={404: {"description": "Producto inexistente"}})
 def eliminar_producto(producto_id: str):
     crud.eliminar_producto(producto_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @app.post("/pedidos", response_model=schemas.PedidoRead, status_code=201, tags=["Pedidos"], responses={400: {"description": "Compra no válida o stock insuficiente"}, 404: {"description": "Cliente o producto inexistente"}})
-def crear_pedido(datos: schemas.PedidoCreate):
+def crear_pedido(datos: schemas.PedidoCreate, current_user=Depends(get_current_user)):
+    if current_user.is_admin() or datos.cliente_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Solo puedes crear pedidos a tu nombre como cliente")
     return crud.crear_pedido(datos)
 
 
