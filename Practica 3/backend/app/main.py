@@ -1,65 +1,12 @@
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from datetime import timedelta
-from sqlalchemy.orm import Session
-from . import crud, models, schemas
-from .database import SessionLocal, engine
+from . import crud, schemas
 from .security import (ACCESS_TOKEN_EXPIRE_MINUTES, create_access_token,
                        get_current_admin, get_current_user, verify_password)
 
-# Crear la base de datos
-models.Base.metadata.create_all(bind=engine)
-
 app = FastAPI()
-
-# Dependencia para la sesión de la base de datos
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-# Endpoints CRUD
-@app.post("/items/", response_model=schemas.Item)
-def create_item(item: schemas.ItemCreate, db: Session = Depends(get_db)):
-    return crud.create_item(db=db, item=item)
-
-@app.get("/items/", response_model=list[schemas.Item])
-def read_items(skip: int = 0, limit: int = 10, name: str | None = None, db: Session = Depends(get_db)):
-    items = crud.get_items(db, skip=skip, limit=limit, name=name)
-    return items
-
-@app.get("/items/{item_id}", response_model=schemas.Item)
-def read_item(item_id: int, db: Session = Depends(get_db)):
-    db_item = crud.get_item(db, item_id=item_id)
-    if db_item is None:
-        raise HTTPException(status_code=404, detail="Item not found")
-    return db_item
-
-@app.put("/items/{item_id}", response_model=schemas.Item)
-def update_item(item_id: int, item: schemas.ItemUpdate, db: Session = Depends(get_db)):
-    db_item = crud.update_item(db, item_id=item_id, item=item)
-    if db_item is None:
-        raise HTTPException(status_code=404, detail="Item not found")
-    return db_item
-
-@app.delete("/items/{item_id}")
-def delete_item(item_id: int, db: Session = Depends(get_db)):
-    result = crud.delete_item(db, item_id=item_id)
-    if not result:
-        raise HTTPException(status_code=404, detail="Item not found in database")
-    return {"message": "Item removed successfully"}
-
-
-# Endpoints añadidos para la tienda online de la Práctica 1.
-"""Punto de entrada y endpoints de la API de la tienda."""
-
-from fastapi import FastAPI, Request, Response, status
-from fastapi.responses import JSONResponse
-
-from . import crud, schemas
-
 
 @app.post("/token", response_model=schemas.Token, tags=["Autenticación"])
 def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends()):
