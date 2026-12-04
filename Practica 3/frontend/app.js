@@ -3,7 +3,7 @@
 'use strict';
 const $ = (selector) => document.querySelector(selector);
 const money = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(value);
-const state = { baseUrl: '', connected: false, products: [], users: [], historyClient: '' };
+const state = { baseUrl: '', connected: false, products: [], users: [], historyClient: '', token: null, username: '' };
 let noticeTimer;
 let connectionGeneration = 0;
 
@@ -51,7 +51,8 @@ async function api(path, { method = 'GET', data, expected = 200, baseUrl = state
   try {
     const response = await fetch(baseUrl + path, {
       method, signal: controller.signal,
-      headers: data === undefined ? {} : { 'Content-Type': 'application/json' },
+      headers: { ...(data === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}) },
       body: data === undefined ? undefined : JSON.stringify(data),
     });
     const body = response.status === 204 ? null : await response.json();
@@ -150,6 +151,9 @@ async function connect() {
   state.products = [];
   state.users = [];
   state.historyClient = '';
+  state.token = null;
+  state.username = '';
+  updateAuthState();
   $('#history-list').replaceChildren(node('div', 'empty', 'Selecciona un cliente para consultar sus pedidos.'));
   renderAll();
   try {
@@ -252,6 +256,41 @@ function submit(formSelector, action) {
   });
 }
 
+function updateAuthState() {
+  $('#auth-status').textContent = state.token ? `Sesión iniciada: ${state.username}` : 'Sin sesión iniciada';
+  $('#logout-button').hidden = !state.token;
+}
+
+$('#login-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!state.connected) return notify('Conecta con el servidor primero.', true);
+  const form = event.currentTarget;
+  const button = form.querySelector('[type=submit]');
+  button.disabled = true;
+  try {
+    const values = new FormData(form);
+    const username = String(values.get('username'));
+    const response = await fetch(state.baseUrl + '/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ username, password: String(values.get('password')) }),
+    });
+    if (!response.ok) throw new Error('Correo o contraseña incorrectos.');
+    const result = await response.json();
+    state.token = result.access_token;
+    state.username = username;
+    form.querySelector('[name=password]').value = '';
+    updateAuthState();
+    notify('Sesión iniciada.');
+  } catch (error) { notify(error.message, true); }
+  finally { button.disabled = false; }
+});
+$('#logout-button').addEventListener('click', () => {
+  state.token = null;
+  state.username = '';
+  updateAuthState();
+  notify('Sesión cerrada.');
+});
 $('#server-form').addEventListener('submit', (event) => { event.preventDefault(); connect(); });
 $('#refresh-button').addEventListener('click', async () => {
   if (!state.connected) return connect();
@@ -314,8 +353,11 @@ submit('#order-form', async (form) => {
 
 submit('#history-form', async () => { await loadHistory($('#history-client').value); });
 
-let initialUrl = 'http://127.0.0.1:8000';
-try { initialUrl = localStorage.getItem('alvaro-api-url') || initialUrl; } catch (_) { /* Preferencia opcional. */ }
+let initialUrl = 'http://127.0.0.1:8001';
+try {
+  const savedUrl = localStorage.getItem('alvaro-api-url');
+  if (savedUrl && !['http://127.0.0.1:8000', 'http://localhost:8000'].includes(savedUrl)) initialUrl = savedUrl;
+} catch (_) { /* Preferencia opcional. */ }
 $('#server-url').value = initialUrl;
 productCategory(); userCategory(); addLine(); renderAll();
 connect();

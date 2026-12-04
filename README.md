@@ -36,121 +36,34 @@ Practica 3/
 
 ## Ejecutar con Docker Compose
 
-Necesitas Docker Desktop instalado y en ejecución, con contenedores Linux. Para abrir la tienda no necesitas instalar Python ni construir imágenes. Descarga este repositorio y abre una terminal en su carpeta raíz.
-
-Desde la raíz del repositorio:
+Desde `Practica 3`, con Docker Desktop en ejecución:
 
 ```powershell
-cd "Practica 3"
-docker compose up -d
-```
-
-Compose descarga las imágenes publicadas en Docker Hub si no están disponibles localmente y arranca dos servicios:
-
-| Servicio | Función | Acceso desde el equipo |
-| --- | --- | --- |
-| `backend` | Ejecuta FastAPI con Uvicorn | http://localhost:8000 |
-| `frontend` | Sirve HTML, CSS y JavaScript con el servidor HTTP de Python | http://localhost:8080 |
-
-Abre la [tienda](http://localhost:8080). El campo **Servidor de la tienda** debe apuntar a `http://127.0.0.1:8000` o `http://localhost:8000`. Si tenías otra dirección guardada, cámbiala y pulsa **Conectar**.
-
-El JavaScript se ejecuta en el navegador y accede al puerto publicado de la API. La dirección `backend:8000` es interna de Docker y no se utiliza en ese campo.
-
-La documentación interactiva de la API está en [Swagger UI](http://localhost:8000/docs).
-
-Para descargar explícitamente las imágenes publicadas (pull) y arrancar los servicios:
-
-```powershell
-docker compose pull
-docker compose up -d
-```
-
-Para consultar el estado y los registros:
-
-```powershell
+docker compose up -d --build
 docker compose ps
-docker compose logs -f
 ```
 
-Para detener y eliminar los contenedores, desde la misma carpeta:
+Compose construye el código local. La API está en `http://127.0.0.1:8001/docs` y la tienda en `http://127.0.0.1:8081`. Estos puertos evitan el conflicto con el proyecto de cine.
+
+En la tienda, comprueba que el campo **Servidor de la tienda** contiene `http://127.0.0.1:8001` y pulsa **Conectar**. El registro requiere contraseña (mínimo 8 caracteres). Después puedes iniciar sesión con el correo y la contraseña usados en el registro. El token se conserva solo en la memoria de la página y se borra al cerrar sesión o cambiar de servidor.
+
+La clave JWT de `backend/app/security.py` es únicamente para la práctica local; debe sustituirse antes de publicar la API.
+
+Para ver los registros o detener los servicios:
 
 ```powershell
+docker compose logs backend --tail 100
 docker compose down
 ```
 
-## Imágenes publicadas y construcción local
+## Ejecutar el cliente de prueba
 
-Las imágenes utilizadas por Compose están en Docker Hub:
-
-- [Backend: alvarodosil/tienda-backend:1.0](https://hub.docker.com/r/alvarodosil/tienda-backend)
-- [Frontend: alvarodosil/tienda-frontend:1.0](https://hub.docker.com/r/alvarodosil/tienda-frontend)
-
-Para descargarlas de forma individual:
+El cliente HTTP registra un usuario, comprueba el rechazo de duplicados, obtiene un JWT, verifica que `PUT /items/{item_id}` devuelve 401 sin token y prueba `PUT` y `DELETE` con token. También comprueba productos, pedidos y stock.
 
 ```powershell
-docker pull alvarodosil/tienda-backend:1.0
-docker pull alvarodosil/tienda-frontend:1.0
+py -m pip install -r cliente/requirements.txt
+py cliente/cliente.py --base-url http://127.0.0.1:8001
 ```
-
-Si quieres construir las imágenes desde el código fuente, ejecuta estos comandos desde `Practica 3`. Este paso es opcional para probar la entrega:
-
-```powershell
-docker build -t tienda-backend:local -f backend/dockerfile ./backend
-docker build -t tienda-frontend:local -f frontend/dockerfile ./frontend
-```
-
-Para ejecutar esas imágenes locales, detén primero Compose y libera los puertos 8000 y 8080:
-
-```powershell
-docker compose down
-docker run -d --rm --name tienda-backend-local -p 8000:8000 tienda-backend:local
-docker run -d --rm --name tienda-frontend-local -p 8080:8080 tienda-frontend:local
-```
-
-Para detenerlas:
-
-```powershell
-docker stop tienda-backend-local tienda-frontend-local
-```
-
-Compose utiliza las imágenes publicadas; no construye el código local.
-
-## Ejecutar el cliente simulado
-
-El cliente `cliente/cliente.py` **no se ejecuta automáticamente con Compose**. Es un script independiente que consume la API mediante HTTP y comprueba el funcionamiento de la tienda. El frontend puede utilizarse sin ejecutar este cliente.
-
-Con los servicios en marcha, abre otra terminal en `Practica 3`. Necesitas Python y pip instalados en tu equipo:
-
-```powershell
-python -m pip install -r cliente/requirements.txt
-python cliente/cliente.py --base-url http://127.0.0.1:8000
-```
-
-La simulación:
-
-- Crea un usuario y dos productos.
-- Realiza un pedido de **120 €**.
-- Consulta los listados y el historial de pedidos.
-- Comprueba la actualización del stock y las respuestas de error esperadas.
-
-Al terminar correctamente muestra:
-
-```text
-Flujo completado: usuario, productos, pedido e historial. Total: 120 EUR.
-Los datos ya pueden consultarse desde /docs y desde el frontend.
-```
-
-Pulsa **Actualizar** en la interfaz web para ver los usuarios y productos creados. En la sección de pedidos puedes consultar el historial del cliente. Cada ejecución añade nuevos datos a la API en marcha.
-
-También puedes configurar la dirección mediante la variable `BASE_URL`. Ejemplo en PowerShell:
-
-```powershell
-$env:BASE_URL = "http://127.0.0.1:8000"
-python cliente/cliente.py
-```
-
-El argumento `--base-url` tiene prioridad sobre esa variable.
-
 ## Almacenamiento
 
 Los usuarios, productos y pedidos de la tienda se guardan **en memoria** y se pierden al reiniciar la API. Docker Compose no cambia este comportamiento.

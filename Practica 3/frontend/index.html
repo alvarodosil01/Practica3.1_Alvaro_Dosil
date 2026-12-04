@@ -21,8 +21,12 @@
       <div class="intro-mark" aria-hidden="true">↗</div>
     </section>
     <section class="server-bar" aria-label="Conexión con la tienda">
-      <form id="server-form"><label for="server-url">Servidor de la tienda</label><div class="server-controls"><input id="server-url" type="url" required placeholder="http://127.0.0.1:8000" spellcheck="false"><button type="submit" id="connect-button">Conectar <span aria-hidden="true">↗</span></button></div></form>
+      <form id="server-form"><label for="server-url">Servidor de la tienda</label><div class="server-controls"><input id="server-url" type="url" required placeholder="http://127.0.0.1:8001" spellcheck="false"><button type="submit" id="connect-button">Conectar <span aria-hidden="true">↗</span></button></div></form>
       <p>Conecta con la API que se ejecuta en este ordenador.</p>
+    </section>
+    <section class="auth-bar" aria-label="Acceso de usuarios">
+      <form id="login-form" class="auth-form"><label>Correo electrónico<input name="username" type="email" autocomplete="username" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label><button type="submit" class="secondary" data-needs-server>Iniciar sesión</button></form>
+      <div class="auth-state"><span id="auth-status" role="status">Sin sesión iniciada</span><button id="logout-button" type="button" class="text-button" hidden>Cerrar sesión</button></div>
     </section>
     <div class="workspace-heading"><nav class="tabs" aria-label="Secciones de la tienda"><button type="button" data-tab="productos" aria-current="page">Productos <span id="product-count">0</span></button><button type="button" data-tab="usuarios">Usuarios <span id="user-count">0</span></button><button type="button" data-tab="pedidos">Pedidos</button></nav><button id="refresh-button" class="text-button" type="button">↻ Actualizar</button></div>
 
@@ -44,6 +48,7 @@
       <div class="layout"><div id="user-list" class="user-list"></div><aside class="card form-card"><div class="card-heading"><span class="step">+</span><h3>Nuevo usuario</h3></div><form id="user-form" class="stack">
         <label>Nombre<input name="nombre" required placeholder="Nombre completo"></label>
         <label>Correo electrónico<input name="email" type="email" required placeholder="nombre@ejemplo.com"></label>
+        <label>Contraseña<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
         <label>Tipo de usuario<select name="tipo" id="user-type"><option value="cliente">Cliente</option><option value="administrador">Administrador</option></select></label>
         <label>Dirección postal<input name="direccion" id="user-address" required placeholder="Calle, número y ciudad"></label>
         <button type="submit" class="primary" data-needs-server>Crear usuario <span aria-hidden="true">+</span></button>
@@ -62,7 +67,7 @@
       </form></section>
       <section class="history-area"><div class="card-heading"><h3>Historial de pedidos</h3></div><form id="history-form" class="history-controls"><label class="sr-only" for="history-client">Cliente del historial</label><select id="history-client" required><option value="">Selecciona un cliente</option></select><button type="submit" class="secondary" data-needs-server>Consultar</button></form><div id="history-list" class="stack"><div class="empty">Selecciona un cliente para consultar sus pedidos.</div></div></section></div>
     </section>
-    <footer><span>álvaro <span class="footer-dot">·</span> Práctica 3</span><span>Un servicio. Distintas formas de conectar.</span><a id="docs-link" href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener">Abrir documentación ↗</a></footer>
+    <footer><span>álvaro <span class="footer-dot">·</span> Práctica 3</span><span>Un servicio. Distintas formas de conectar.</span><a id="docs-link" href="http://127.0.0.1:8001/docs" target="_blank" rel="noopener">Abrir documentación ↗</a></footer>
   </main>
   <div id="notification" class="notification" role="status" aria-live="polite" hidden></div>
   <noscript>Activa JavaScript para conectar la tienda con la API.</noscript>
