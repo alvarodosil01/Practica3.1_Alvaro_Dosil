@@ -16,16 +16,18 @@ Las clases `Producto`, `Usuario`, `Pedido` y sus especializaciones están en `ap
 
 Se añaden esquemas Pydantic y endpoints para gestionar usuarios, productos y pedidos. Al crear un pedido, el servicio comprueba las existencias, descuenta el stock y conserva el precio del momento de compra.
 
+Crear y eliminar productos requiere un token de administrador. Crear pedidos requiere un token de cliente y que `cliente_id` corresponda a ese cliente. Los listados de usuarios y productos son públicos.
+
 ## Clientes de la API
 
-- **`cliente/cliente.py`:** utiliza `requests` para crear un usuario, crear productos, realizar un pedido y consultar los listados y el historial. Comprueba los códigos HTTP y procesa las respuestas JSON.
-- **`frontend/`:** permite gestionar la tienda desde el navegador. La función `api()` de `app.js` centraliza las peticiones con `fetch()` y el tratamiento de las respuestas.
+- **`cliente/cliente.py`:** utiliza `requests` para crear un cliente y un administrador, comprobar permisos, crear productos y un pedido, eliminar un producto y consultar los listados y el historial. Comprueba los códigos HTTP y procesa las respuestas JSON.
+- **`frontend/`:** permite gestionar la tienda desde el navegador. La función `api()` de `app.js` centraliza las peticiones con `fetch()`, envía el token de la sesión cuando existe y trata las respuestas. Para crear productos hay que iniciar sesión como administrador; para hacer un pedido, como el cliente seleccionado.
 
 Ambos clientes se comunican exclusivamente mediante HTTP. No importan `TiendaService` ni acceden directamente a los modelos del servidor. Se añade CORS para permitir que el frontend y la API funcionen en puertos locales distintos.
 
 ## Datos y simulación
 
-La simulación crea dos productos y un pedido de **120 €**. Estos datos pueden consultarse también desde la web y `/docs`, mientras siga ejecutándose la misma API.
+La simulación crea dos usuarios, dos productos y un pedido de **120 €**. Al terminar, elimina uno de los productos. Los datos restantes pueden consultarse también desde la web y `/docs`, mientras siga ejecutándose la misma API.
 
 Los usuarios, productos y pedidos se guardan **en memoria** y se pierden al reiniciar el servidor.
 
