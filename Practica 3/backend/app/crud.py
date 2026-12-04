@@ -114,7 +114,15 @@ def crear_usuario(datos: schemas.UsuarioCreate) -> schemas.UsuarioRead:
         usuario = tienda.registrar_usuario(
             datos.tipo, datos.nombre, str(datos.email), datos.direccion or "",
         )
+        from .security import get_password_hash
+        usuario.hashed_password = get_password_hash(datos.password)
         return usuario_read(usuario)
+
+
+def get_user_by_username(username: str) -> Usuario | None:
+    with _lock:
+        return next((user for user in tienda.usuarios.values()
+                     if user.email.casefold() == username.casefold()), None)
 
 
 def obtener_usuario(usuario_id: str) -> schemas.UsuarioRead:

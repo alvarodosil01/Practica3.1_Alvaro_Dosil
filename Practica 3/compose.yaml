@@ -1,8 +1,10 @@
-services:
+﻿services:
   backend:
-    image: alvarodosil/tienda-backend:1.0
+    build:
+      context: ./backend
+      dockerfile: dockerfile
     ports:
-      - "8000:8000"
+      - "8001:8000"
 
   frontend:
     image: alvarodosil/tienda-frontend:1.0
@@ -10,3 +12,4 @@ services:
       - "8080:8080"
     depends_on:
       - backend
+

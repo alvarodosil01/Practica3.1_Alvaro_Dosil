@@ -34,6 +34,7 @@ class Esquema(BaseModel):
 class UsuarioCreate(Esquema):
     nombre: Texto
     email: EmailStr
+    password: str = Field(min_length=8)
     tipo: Literal["cliente", "administrador"]
     direccion: Texto | None = None
 
@@ -49,6 +50,11 @@ class UsuarioRead(Esquema):
     nombre: str
     email: str
     es_admin: bool
+
+
+class Token(Esquema):
+    access_token: str
+    token_type: str
 
 
 class ProductoCreate(Esquema):

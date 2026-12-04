@@ -10,6 +10,7 @@ class Usuario:
     id: str
     nombre: str
     email: str
+    hashed_password: str
 
     def __init__(self, nombre: str, email: str) -> None:
         """Guarda los datos básicos y genera un identificador."""
@@ -18,6 +19,7 @@ class Usuario:
         self.id = str(uuid4())
         self.nombre = nombre
         self.email = email
+        self.hashed_password = ""
 
     def is_admin(self) -> bool:
         """Indica que un usuario común no es administrador."""

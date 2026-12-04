@@ -23,6 +23,8 @@ class TiendaService:
         self, tipo: str, nombre: str, email: str, direccion: str = ""
     ) -> Usuario:
         """Crea y registra un cliente o un administrador según su tipo."""
+        if any(u.email.casefold() == email.casefold() for u in self.usuarios.values()):
+            raise ValueError("Ya existe un usuario con ese correo electrónico.")
         usuario: Usuario
         if tipo.lower() == "cliente":
             usuario = Cliente(nombre, email, direccion)

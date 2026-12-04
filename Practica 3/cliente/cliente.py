@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import sys
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 import requests
 
@@ -36,10 +37,12 @@ class ClienteAPI:
     def cerrar(self):
         self.sesion.close()
 
-    def peticion(self, metodo: str, ruta: str, esperado: int, datos=None):
+    def peticion(self, metodo: str, ruta: str, esperado: int, datos=None, formulario=None, token=None):
         """Envía HTTP, comprueba el estado y convierte la respuesta JSON."""
         respuesta = self.sesion.request(
-            metodo, self.base_url + ruta, json=datos, timeout=self.timeout,
+            metodo, self.base_url + ruta, json=datos, data=formulario,
+            headers={"Authorization": f"Bearer {token}"} if token else None,
+            timeout=self.timeout,
         )
         try:
             contenido = respuesta.json()
@@ -47,7 +50,9 @@ class ClienteAPI:
             raise RuntimeError(f"{metodo} {ruta}: respuesta sin JSON válido (HTTP {respuesta.status_code}).") from exc
         self.peticiones.append({
             "metodo": metodo, "ruta": ruta, "estado": respuesta.status_code,
-            "esperado": esperado, "respuesta": contenido,
+            "esperado": esperado,
+            "respuesta": {"access_token": "[oculto]", "token_type": contenido.get("token_type")}
+            if ruta == "/token" and isinstance(contenido, dict) and "access_token" in contenido else contenido,
         })
         print(f"{metodo:4} {ruta} -> HTTP {respuesta.status_code}")
         if respuesta.status_code != esperado:
@@ -56,10 +61,26 @@ class ClienteAPI:
 
     def demostrar(self):
         """Flujo mínimo exigido, seguido de comprobaciones de stock y errores."""
+        email = f"alvaro.python.{uuid4().hex[:8]}@example.com"
+        password = "Ejemplo1234!"
         usuario = self.peticion("POST", "/usuarios", 201, {
-            "nombre": "Álvaro · cliente Python", "email": "alvaro.python@example.com",
+            "nombre": "Álvaro · cliente Python", "email": email,
             "tipo": "cliente", "direccion": "Calle Mayor, 1",
+            "password": password,
         })
+        self.peticion("POST", "/usuarios", 400, {
+            "nombre": "Duplicado", "email": email, "tipo": "cliente",
+            "direccion": "Calle Mayor, 1", "password": password,
+        })
+        token = self.peticion("POST", "/token", 200,
+                              formulario={"username": email, "password": password})["access_token"]
+        item = self.peticion("POST", "/items/", 200,
+                             {"name": "Prueba JWT", "description": "Temporal"})
+        self.peticion("PUT", f"/items/{item['id']}", 401,
+                      {"name": "Actualizado", "description": "Con token"})
+        self.peticion("PUT", f"/items/{item['id']}", 200,
+                      {"name": "Actualizado", "description": "Con token"}, token=token)
+        self.peticion("DELETE", f"/items/{item['id']}", 200, token=token)
         usuarios = self.peticion("GET", "/usuarios", 200)
         if not any(u["id"] == usuario["id"] for u in usuarios):
             raise RuntimeError("El usuario creado no aparece en el listado.")
